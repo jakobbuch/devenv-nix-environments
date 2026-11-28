@@ -77,7 +77,7 @@ in
 
     nixGotchas = {
       enable = lib.mkEnableOption "the nix-gotchas hook (writeShellScriptBin without /bin/<name>, comment inside a `\\` continuation)";
-      flakePathChecks = lib.mkEnableOption "the flake-path checks (self.outPath and hardcoded /home/<user>/.config/nixos in .nix)";
+      flakePathChecks = lib.mkEnableOption "the flake-path checks (self.outPath and hardcoded /home/<user>/.config/nixos in .nix)"; # gotcha-ok: the description names the patterns this option checks
       stateVersionInHostsOnly = lib.mkEnableOption "the check that stateVersion is assigned only under hosts/";
     };
 
