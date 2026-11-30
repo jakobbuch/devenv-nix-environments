@@ -25,8 +25,16 @@
     fixHooks = {
       exec = ''
         pushd "$DEVENV_ROOT"
-        echo "Updating devenv inputs..."
-        devenv update nixos-config
+        # The input name differs per consumer (devenv-modules, devenv-nix-environments): read it from devenv.yaml.
+        input=$(awk '/^  [A-Za-z0-9_-]+:[[:space:]]*$/ { k = $1; sub(":", "", k) }
+          /devenv-nix-environments|devenv-modules/ && /url:/ { print k; exit }' devenv.yaml 2>/dev/null)
+        if [ -n "$input" ]; then
+          echo "Updating devenv input $input..."
+          devenv update "$input"
+        else
+          echo "No devenv-nix-environments input found in devenv.yaml; updating all inputs..."
+          devenv update
+        fi
         echo "Unsetting core.hooksPath and reinstalling hooks..."
         git config --unset core.hooksPath
         prek install --overwrite

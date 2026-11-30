@@ -7,5 +7,5 @@
   ];
 
   # Helper script for previewing markdown
-  scripts.md-preview.exec = "pkgs.glow $1";
+  scripts.md-preview.exec = "${pkgs.glow}/bin/glow \"$1\"";
 }
