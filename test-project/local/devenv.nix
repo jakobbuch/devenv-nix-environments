@@ -33,6 +33,7 @@
       nixfmt.files = lib.mkForce "${here}.*\\.nix$";
       statix.files = lib.mkForce "${here}.*\\.nix$";
       markdownlint.files = lib.mkForce "${here}.*\\.md$";
+      markdownlint-blank-lines.files = lib.mkForce "${here}.*\\.md$";
       ruff.files = lib.mkForce here;
       ruff-format.files = lib.mkForce here;
       shellcheck.files = lib.mkForce here;
