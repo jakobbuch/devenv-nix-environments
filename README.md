@@ -7,7 +7,7 @@ development environments.
 
 The following modules are available under the `devenvModules` output:
 
-- **python**: Python environment using `uv` and common build libraries.
+- **python**: Python environment using `uv` and common build libraries; a `.python-version` file in the project root selects the Python minor.
 - **latex**: LaTeX development environment.
 - **nix**: Nix development tools (`nil`, `nixfmt`, `statix`).
 - **markdown**: Markdown editing tools.

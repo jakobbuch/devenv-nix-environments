@@ -1,4 +1,9 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  lib,
+  config,
+  ...
+}:
 {
   imports = [
     inputs.templates.devenvModules.python
@@ -57,6 +62,14 @@
     for s in md-preview installLocalHooks fixHooks; do
       command -v "$s" >/dev/null || { echo "enterTest: script $s missing from PATH"; exit 1; }
     done
+    # The fixture .python-version (3.12) must select the module's Python. PATH is no witness (other tools may shadow
+    # python), so ask the configured package.
+    got=$(${config.languages.python.package}/bin/python --version)
+    case "$got" in
+      "Python 3.12."*) ;;
+      *) echo "enterTest: module python is '$got', .python-version says 3.12"; exit 1 ;;
+    esac
+    ! command -v helloDevenv >/dev/null || { echo "enterTest: helloDevenv is still on PATH"; exit 1; }
     probe=$(mktemp -d)
     printf '# devenv-probe\n' > "$probe/p.md"
     md-preview "$probe/p.md" | grep -q devenv-probe || { echo "enterTest: md-preview did not render"; exit 1; }

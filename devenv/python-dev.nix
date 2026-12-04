@@ -14,6 +14,17 @@ let
     pandoc
     librsvg
   ];
+  # Project root `.python-version` picks the Python (format: see README); absent, devenv's default applies.
+  versionFile = "${config.devenv.root}/.python-version";
+  pythonAttr =
+    let
+      firstLine = lib.head (lib.splitString "\n" (builtins.readFile versionFile));
+      m = builtins.match "([0-9]+)\\.([0-9]+)(\\..*)?[[:space:]]*" firstLine;
+    in
+    if m == null then
+      throw "${versionFile}: first line '${firstLine}' is not X.Y or X.Y.Z"
+    else
+      "python${lib.elemAt m 0}${lib.elemAt m 1}";
 in
 {
   # https://devenv.sh/reference/options/#cachix
@@ -21,7 +32,6 @@ in
 
   # https://devenv.sh/basics/
   env = {
-    GREET = "devenv";
     LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath buildPackages}:${pkgs.stdenv.cc.cc.lib}/lib";
     # Add these for building C extensions
     LIBRARY_PATH = "${pkgs.lib.makeLibraryPath buildPackages}";
@@ -33,7 +43,6 @@ in
     with pkgs;
     [
       # define packages to be installed in the environment here
-      hello
       uv
       ruff
       gnused
@@ -48,6 +57,13 @@ in
       enable = true;
       sync.enable = true;
     };
+    # mkDefault: a project's own `languages.python.package` wins over the file.
+    package = lib.mkIf (builtins.pathExists versionFile) (
+      lib.mkDefault (
+        pkgs.${pythonAttr}
+          or (throw "${versionFile} selects pkgs.${pythonAttr}, which nixpkgs does not have")
+      )
+    );
     # add predefined libraries to the python environment, like c libraries for numpy, etc.
     libraries = buildPackages;
   };
@@ -56,8 +72,6 @@ in
 
   # https://devenv.sh/scripts/
   scripts = {
-    helloDevenv.exec = "echo hello from $GREET";
-
     # Python environment management
     uvReset = {
       exec = ''
@@ -88,8 +102,6 @@ in
   };
 
   enterShell = ''
-    hello
-
     echo "Update nixpkgs with 'devenv update'."
     echo "After updating, run 'uvReset' to recreate the Python environment if python was updated."
     echo "If git hooks fail with stale paths, run 'fixHooks'."
