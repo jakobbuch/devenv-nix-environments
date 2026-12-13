@@ -56,6 +56,7 @@ in
     uv = {
       enable = true;
       sync.enable = true;
+      sync.arguments = lib.mkDefault [ "--quiet" ];
     };
     # mkDefault: a project's own `languages.python.package` wins over the file.
     package = lib.mkIf (builtins.pathExists versionFile) (
@@ -101,29 +102,35 @@ in
     };
   };
 
+  # The banner is for people: a piped `devenv shell -- <cmd>` prints only the command's output.
+  # Activation stays outside the guard so the venv is active on a non-terminal shell too.
   enterShell = ''
-    echo "Update nixpkgs with 'devenv update'."
-    echo "After updating, run 'uvReset' to recreate the Python environment if python was updated."
-    echo "If git hooks fail with stale paths, run 'fixHooks'."
+    if [ -t 1 ]; then
+      echo "Update nixpkgs with 'devenv update'."
+      echo "After updating, run 'uvReset' to recreate the Python environment if python was updated."
+      echo "If git hooks fail with stale paths, run 'fixHooks'."
+    fi
 
     if [ -f .devenv/state/venv/bin/activate ]; then
-      echo "Activating Python virtual environment..."
+      [ -t 1 ] && echo "Activating Python virtual environment..."
       source .devenv/state/venv/bin/activate
-    else
+    elif [ -t 1 ]; then
       echo "Python virtual environment not found. Run 'uvReset' to create it."
     fi
 
-    echo "Python environment managed by $(uv --version)"
-    echo "Use 'uv run python' to execute Python scripts."
-    echo "If you get interpreter path errors, run 'uvReset' to recreate the venv."
-    uv --version
-    uv run python --version
+    if [ -t 1 ]; then
+      echo "Python environment managed by $(uv --version)"
+      echo "Use 'uv run python' to execute Python scripts."
+      echo "If you get interpreter path errors, run 'uvReset' to recreate the venv."
+      uv --version
+      uv run python --version
 
-    echo
-    echo "Helper scripts:"
-    ${pkgs.gnused}/bin/sed -e 's| |••|g' -e 's|=| |' <<EOF | ${pkgs.util-linuxMinimal}/bin/column -t | ${pkgs.gnused}/bin/sed -e 's|^| |' -e 's|••| |g'
+      echo
+      echo "Helper scripts:"
+      ${pkgs.gnused}/bin/sed -e 's| |••|g' -e 's|=| |' <<EOF | ${pkgs.util-linuxMinimal}/bin/column -t | ${pkgs.gnused}/bin/sed -e 's|^| |' -e 's|••| |g'
     ${lib.generators.toKeyValue { } (lib.mapAttrs (_: value: value.description) config.scripts)}
     EOF
-    echo
+      echo
+    fi
   '';
 }
