@@ -1,5 +1,6 @@
 #!/bin/sh
-# Check that the design module's binaries are on PATH and print each with its version line.
+# Check that the design module's binaries are on PATH and print each with its version line, and that fontconfig
+# lists Roboto.
 # Run inside a devenv shell importing devenvModules.design. `--self-test` runs this with an empty PATH and expects
 # exit 1.
 set -u
@@ -33,3 +34,11 @@ if [ -n "$missing" ]; then
   echo "missing from PATH:$missing" >&2
   exit 1
 fi
+
+# Roboto must be visible to fontconfig (the module's FONTCONFIG_FILE), not only installed.
+roboto=$(fc-list : family 2>/dev/null | grep -ci roboto)
+if [ "${roboto:-0}" -eq 0 ]; then
+  echo "fontconfig lists no Roboto (FONTCONFIG_FILE=${FONTCONFIG_FILE:-unset})" >&2
+  exit 1
+fi
+echo "roboto: $roboto fontconfig families"
