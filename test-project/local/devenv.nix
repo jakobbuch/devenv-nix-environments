@@ -18,6 +18,7 @@
     inputs.templates.devenvModules.local-hooks
     inputs.templates.devenvModules.claude-md-sync-hooks
     inputs.templates.devenvModules.repo-hygiene-hooks
+    inputs.templates.devenvModules.design
   ];
 
   # This project sits inside the NixOS flake's git repo: devenv's install task would replace the flake's own
@@ -74,5 +75,8 @@
     printf '# devenv-probe\n' > "$probe/p.md"
     md-preview "$probe/p.md" | grep -q devenv-probe || { echo "enterTest: md-preview did not render"; exit 1; }
     rm -r "$probe"
+    # The design module's deck binaries: fails naming any that is missing.
+    sh ${../../scripts/check-design-module.sh} || { echo "enterTest: design module binaries missing"; exit 1; }
+    sh ${../../scripts/check-design-module.sh} --self-test || { echo "enterTest: check-design-module self-test failed"; exit 1; }
   '';
 }

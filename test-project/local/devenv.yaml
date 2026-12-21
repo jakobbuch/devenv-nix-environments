@@ -5,7 +5,8 @@ inputs:
     inputs:
       nixpkgs:
         follows: nixpkgs
+  # shortcut: nixpkgs pinned to the flake's rev so the module test uses cached builds (LibreOffice built from source on rolling), bump with the flake
   nixpkgs:
-    url: github:cachix/devenv-nixpkgs/rolling
+    url: github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6
   templates:
     url: path:../../

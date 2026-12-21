@@ -16,6 +16,7 @@
       local-hooks = ./devenv/local-hooks-dev.nix;
       claude-md-sync-hooks = ./devenv/claude-md-sync-hooks-dev.nix;
       repo-hygiene-hooks = ./devenv/repo-hygiene-hooks-dev.nix;
+      design = ./devenv/design-dev.nix;
     };
   };
 }
