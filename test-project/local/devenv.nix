@@ -10,12 +10,10 @@
     inputs.templates.devenvModules.latex
     inputs.templates.devenvModules.nix
     inputs.templates.devenvModules.markdown
-    inputs.templates.devenvModules.bifrost
     inputs.templates.devenvModules.git-hooks
     inputs.templates.devenvModules.nix-hooks
     inputs.templates.devenvModules.python-hooks
     inputs.templates.devenvModules.markdown-hooks
-    inputs.templates.devenvModules.local-hooks
     inputs.templates.devenvModules.claude-md-sync-hooks
     inputs.templates.devenvModules.repo-hygiene-hooks
     inputs.templates.devenvModules.design
@@ -60,7 +58,7 @@
   # `devenv test` (the flake's devenv-modules-shell hook) runs this: a module script that only breaks when called
   # (md-preview was the literal string 'pkgs.glow $1' until 2026-11-30) fails here.
   enterTest = ''
-    for s in md-preview installLocalHooks fixHooks; do
+    for s in md-preview fixHooks; do
       command -v "$s" >/dev/null || { echo "enterTest: script $s missing from PATH"; exit 1; }
     done
     # The fixture .python-version (3.12) must select the module's Python. PATH is no witness (other tools may shadow
