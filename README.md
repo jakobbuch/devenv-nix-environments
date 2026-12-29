@@ -11,13 +11,15 @@ The following modules are available under the `devenvModules` output:
 - **latex**: LaTeX development environment.
 - **nix**: Nix development tools (`nil`, `nixfmt`, `statix`).
 - **markdown**: Markdown editing tools.
+- **design**: Binaries for decks and diagrams (Quarto, LibreOffice, poppler, Graphviz) and the Roboto font.
 - **bifrost**: Environment for the Bifrost project.
 - **git-hooks**: Base git-hooks configuration.
-- **python-hooks**: Python-specific pre-commit (prek) hooks (ruff).
-- **nix-hooks**: Nix-specific pre-commit (prek) hooks (nixfmt).
-- **markdown-hooks**: Markdown-specific pre-commit (prek) hooks (markdownlint). The hook only reports (no
-  `--fix`); to fix, run `markdownlint --fix -c <config>` with the config path from the generated hook's `entry`.
-  Bare `markdownlint` uses its own defaults (an 80-column MD013) instead of this module's config.
+- **python-hooks**: Python-specific pre-commit (prek) hooks (ruff, ruff-format, ty).
+- **nix-hooks**: Nix-specific pre-commit (prek) hooks (nil, nixfmt, statix).
+- **markdown-hooks**: Markdown-specific pre-commit (prek) hooks. `markdownlint-blank-lines` fixes blank lines around
+  headings and lists (MD022, MD032). `markdownlint` only reports (no `--fix`); to fix the rest, run
+  `markdownlint --fix -c <config>` with the config path from the generated hook's `entry`. Bare `markdownlint` uses
+  its own defaults (an 80-column MD013) instead of this module's config.
 - **local-hooks**: Auto-installs git hooks via pre-commit in local repositories (fail-safe).
 - **claude-md-sync-hooks**: Keeps every AGENTS.md readable by Claude Code, which reads it natively unless a root
   CLAUDE.md is present.
@@ -35,6 +37,12 @@ the desired module(s) in your `devenv.nix`.
 inputs:
   devenv-modules:
     url: github:jakobbuch/devenv-nix-environments
+  # Needed by the hook modules (git-hooks, *-hooks).
+  git-hooks:
+    url: github:cachix/git-hooks.nix
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
 ```
 
 ### Example `devenv.nix`

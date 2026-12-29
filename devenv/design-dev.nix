@@ -2,10 +2,10 @@
 # Packages only. The Python side (python-pptx, markitdown, ...) comes from the design package's `design[deck]` extra
 # through uv, so this module sets no Python interpreter.
 #
-# Roboto, the brand plot typeface: without it matplotlib falls back to DejaVu Sans (WN deck repo, 12-21: `fc-list`
-# found no Roboto on WSL or the laptop). A font in `packages` is not seen by fontconfig, so FONTCONFIG_FILE adds its
-# directory and includes the host's own config, which keeps the host fonts visible. matplotlib caches its font list:
-# after the first shell with this module, delete `~/.cache/matplotlib/fontlist-*.json` once.
+# Roboto, the brand plot typeface: without it matplotlib falls back to DejaVu Sans. A font in `packages` is not seen by
+# fontconfig, so FONTCONFIG_FILE adds its directory and includes the host's own config, which keeps the host fonts
+# visible. matplotlib caches its font list: after the first shell with this module, delete
+# `~/.cache/matplotlib/fontlist-*.json` once.
 { pkgs, ... }:
 let
   fontsConf = pkgs.writeText "design-fonts.conf" ''

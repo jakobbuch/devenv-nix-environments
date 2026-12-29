@@ -39,6 +39,15 @@ if [ "${1:-}" = --self-test ] && [ "$#" -eq 1 ]; then
   expect flag 'PATH entry without /bin' '  env = "PATH=${shim}:$PATH";'
   expect flag '/bin prefix of another name' '  ExecStart = "${shim}/binx";'
   expect flag 'inline bare writeShellScriptBin' '  x = "${pkgs.writeShellScriptBin "x" "echo hi"}";'
+  expect flag 'bare inline use before a correct ${y}/bin' '  x = "${pkgs.writeShellScriptBin "x" "echo"} ${y}/bin/y";'
+  expect ok 'correct inline use before another ${y}' '  x = "${pkgs.writeShellScriptBin "x" "echo"}/bin/x ${y}";'
+  expect ok 'correct inline use inside a one-line set' '  s = { x = "${pkgs.writeShellScriptBin "x" "echo"}/bin/x"; };'
+  expect ok 'braces inside the inline script' '  x = "${pkgs.writeShellScriptBin "x" "echo ${y}"}/bin/x";'
+  expect flag 'second inline use is bare' '  x = "${pkgs.writeShellScriptBin "a" "b"}/bin/a ${pkgs.writeShellScriptBin "c" "d"}";'
+  expect ok 'quoted closing brace in the inline script' '  x = "${pkgs.writeShellScriptBin "x" "echo }"}/bin/x";'
+  expect ok 'quoted opening brace in the inline script' '  x = "${pkgs.writeShellScriptBin "x" "echo {"}/bin/x";'
+  expect ok 'brace in an indented string' "  x = \"\${pkgs.writeShellScriptBin \"x\" ''echo \"\\\"}\"''}/bin/x\";"
+  expect flag 'bare use with a quoted brace' '  x = "${pkgs.writeShellScriptBin "x" "echo {"}";'
   if [ "$fails" -eq 0 ]; then
     echo "self-test PASSED ($fails failures)"
   else
@@ -48,7 +57,7 @@ if [ "${1:-}" = --self-test ] && [ "$#" -eq 1 ]; then
   exit 0
 fi
 
-# --all: check every tracked file (the hook runs this when the script itself changes).
+# --all: check every tracked file (run by hand; the hook passes file names).
 if [ "${1:-}" = --all ] && [ "$#" -eq 1 ]; then
   cd "$(git rev-parse --show-toplevel)" || exit 2
   all=()
@@ -84,14 +93,38 @@ for file in "$@"; do
         l = line[i]
         ok = (l ~ /gotcha-ok:/)
         if (kind == "nix" && !ok && l !~ /^[[:space:]]*#/) {
-          if (match(l, /\$\{[[:space:]]*(pkgs\.|final\.)?writeShellScriptBin[[:space:]]/)) {
-            rest = substr(l, RSTART + RLENGTH)
-            # shortcut: a correct multi-line interpolation ending in /bin/ is still flagged, follow the closing brace if one ever needs it.
-            # Single-line interpolation: text after the closing brace must be /bin then a non-name char (/ : " ...).
-            if (match(rest, /\}[^}]*$/) && substr(rest, RSTART + 1) !~ /^\/bin([^A-Za-z0-9_-]|$)/)
-              flag(i, "writeShellScriptBin interpolated without /bin/<name> (it is a store directory)")
-            else if (rest !~ /\}/)
+          rest = l
+          while (match(rest, /\$\{[[:space:]]*(pkgs\.|final\.)?writeShellScriptBin[[:space:]]/)) {
+            rest = substr(rest, RSTART + RLENGTH)
+            # Find the brace that closes this interpolation. Braces inside a "..." or indented string do not count.
+            depth = 1
+            end = 0
+            q = ""
+            for (p = 1; p <= length(rest) && !end; p++) {
+              c = substr(rest, p, 1)
+              two = substr(rest, p, 2)
+              if (q == "\"") {
+                if (c == "\\") p++
+                else if (c == q) q = ""
+              } else if (q != "") {
+                if (two == q) {
+                  # Followed by a quote, $ or backslash, the two quotes are an escape and the string goes on.
+                  if (index("\047$\\", substr(rest, p + 2, 1)) && length(rest) > p + 1) p += 2
+                  else { q = ""; p++ }
+                }
+              } else if (c == "\"") q = c
+              else if (two == "\047\047") { q = two; p++ }
+              else if (c == "{") depth++
+              else if (c == "}" && --depth == 0) end = p
+            }
+            if (!end) {
+              # shortcut: a correct multi-line interpolation ending in /bin/ is still flagged, follow the brace over lines if one ever needs it.
               flag(i, "multi-line writeShellScriptBin interpolation; make it a let binding and use ${x}/bin/<name>")
+              break
+            }
+            # Text after the closing brace must be /bin then a non-name char (/ : " ...).
+            if (substr(rest, end + 1) !~ /^\/bin([^A-Za-z0-9_-]|$)/)
+              flag(i, "writeShellScriptBin interpolated without /bin/<name> (it is a store directory)")
           }
           for (n in names) {
             t = l

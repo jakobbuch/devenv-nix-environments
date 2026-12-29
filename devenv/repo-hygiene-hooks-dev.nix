@@ -52,7 +52,7 @@ in
       placeholderRegex = lib.mkOption {
         type = lib.types.str;
         default = "(AAAAC3[A-Za-z0-9+]{20,}|SECRET_TOKEN_[A-Z0-9_]+|PLACEHOLDER_[A-Z0-9_]+|\\$\\{[A-Za-z_]+\\}|<[A-Za-z-]+>)";
-        description = "ERE for values that are not secrets (placeholders, public key blobs); a match exempts the finding.";
+        description = "ERE for values that are not secrets (placeholders, public key blobs). Tested against the value only, never the key name: the default must cover the whole value, another pattern may match anywhere inside it.";
       };
       excludeRegex = lib.mkOption {
         type = lib.types.str;

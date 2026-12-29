@@ -84,10 +84,7 @@ in
         echo "Syncing dependencies..."
         uv sync
         echo "Virtual environment recreated successfully!"
-        echo "Activating Python virtual environment"
-        if [ -f .devenv/state/venv/bin/activate ]; then
-          source .devenv/state/venv/bin/activate
-        fi
+        echo "Leave and re-enter the shell to activate it."
       '';
       description = "Recreate the Python virtual environment";
     };

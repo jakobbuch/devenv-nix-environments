@@ -26,7 +26,7 @@
       exec = ''
         pushd "$DEVENV_ROOT"
         # The input name differs per consumer (devenv-modules, devenv-nix-environments): read it from devenv.yaml.
-        input=$(awk '/^  [A-Za-z0-9_-]+:[[:space:]]*$/ { k = $1; sub(":", "", k) }
+        input=$(awk '/^  [A-Za-z0-9_-]+:[[:space:]]*(#.*)?$/ { k = $1; sub(":.*", "", k) }
           /devenv-nix-environments|devenv-modules/ && /url:/ { print k; exit }' devenv.yaml 2>/dev/null)
         if [ -n "$input" ]; then
           echo "Updating devenv input $input..."
