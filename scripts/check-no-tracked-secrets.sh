@@ -39,8 +39,10 @@ fi
 readonly TOKEN_RE='(gh[opsur]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|\bsk-[A-Za-z0-9_-]{20,}|xox[bap]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.|glpat-[A-Za-z0-9_-]{20,}|-{5}BEGIN ([A-Z0-9]+ )*PRIVATE KEY-{5}|AGE-SECRET-KEY-1[0-9A-Z]{50,}|\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}|\btk_[A-Za-z0-9]{29}\b|pypi-Ag[A-Za-z0-9_-]{50,}|://[^/[:space:]:@]*:[^/[:space:]@]+@)'
 # Credential-bearing URL whose password is a placeholder word or a shell/template reference.
 # Kept apart from PLACEHOLDER_RE so a module-supplied placeholderRegex cannot drop it.
+# {name}, a format field as in an f-string, counts when it is the whole password; letters and _ only, so a random
+# string in braces is still caught.
 # shortcut: the placeholder words are a fixed list (pass, password, secret), upgrade when a real dummy word gets flagged
-readonly URL_PLACEHOLDER_RE='://[^/[:space:]:@]*:(pass|password|secret|PASSWORD|SECRET|[$][{]?[A-Za-z_]+[}]?)@'
+readonly URL_PLACEHOLDER_RE='://[^/[:space:]:@]*:(pass|password|secret|PASSWORD|SECRET|[$][{]?[A-Za-z_]+[}]?|[{][A-Za-z_]+[}])@'
 # Long values under a credential-ish key, e.g. "api_key": "....".
 readonly KEYED_RE='"(api[-_]?key|apikey|token|secret|client[-_]?secret|password|access_token|refresh_token)"[[:space:]]*:[[:space:]]*"[^"]{16,}"'
 # <ApiKey>....</ApiKey> in XML config files.
@@ -153,7 +155,8 @@ scan_file() {
       value=$(value_of "$kind" "$match")
       if is_placeholder "$value" || is_reference "$value" ||
         printf '%s' "$match" | grep -qE -- "$URL_PLACEHOLDER_RE"; then
-        continue
+        # A URL match can hold a real token as its user name: look again behind the `://`.
+        [[ $match == ://* ]] && printf '%s' "${match#://}" | grep -qE -- "$TOKEN_RE" || continue
       fi
     fi
     echo "ERROR: $file:$lineno looks like a credential (value withheld)." >&2
@@ -224,6 +227,19 @@ self_test() {
     printf 'https%s${U}:${P:-%s}@h\n' '://' 'realsecret' >"$dir/url-default-secret.txt"
     printf '"to%s": "${TOKEN:-%s}"\n' ken "$tok" >"$dir/keyed-default-secret.txt"
   }
+  # A format field that is the whole password, as in an f-string, is a placeholder; anything next to it is not.
+  printf 'redis%s:{token}@h\n' '://' >"$dir/ok-url-field.txt"
+  printf 'https%suser:{db_password}@h\n' '://' >"$dir/ok-url-field-user.txt"
+  printf 'https%su:%s@h\n' '://' 'Hunter2Fake99' >"$dir/url-field-real.txt"
+  printf 'https%su:{pw}%s@h\n' '://' "$tok" >"$dir/url-field-after.txt"
+  printf 'https%su:%s{pw}@h\n' '://' "$tok" >"$dir/url-field-before.txt"
+  printf 'https%su:{pw}{pw}@h\n' '://' >"$dir/url-field-twice.txt"
+  printf 'https%su:{%s@h\n' '://' "$tok2" >"$dir/url-brace-open.txt"
+  printf 'https%su:{%s}@h\n' '://' "$tok2" >"$dir/url-brace-random.txt"
+  printf 'https%s{u}:%s@h\n' '://' "$tok" >"$dir/url-field-user-only.txt"
+  # A real token as the user name is reported, whatever the password looks like.
+  printf 'https%sgh%s%s:{pw}@h\n' '://' 'p_' "$tok2" >"$dir/url-token-user.txt"
+  printf 'https%sglp%s%s:password@h\n' '://' 'at-' "$tok2" >"$dir/url-token-user-word.txt"
   # Long values: scanned in seconds and still reported.
   long=$(head -c 200000 /dev/zero | tr '\0' a)
   printf '"to%s": "%s1"\n' ken "$long" >"$dir/long-keyed.txt"
@@ -264,6 +280,13 @@ self_test() {
   done
   for name in ok-url-nix ok-url-digit ok-url-default ok-keyed-nix; do
     expect 0 "$name.txt"
+  done
+  for name in ok-url-field ok-url-field-user; do
+    expect 0 "$name.txt"
+  done
+  for name in url-field-real url-field-after url-field-before url-field-twice url-brace-open url-brace-random \
+    url-field-user-only url-token-user url-token-user-word; do
+    expect 1 "$name.txt"
   done
   for name in long-keyed long-assign; do
     timeout 10 bash "$self" "$dir/$name.txt" >/dev/null 2>&1
